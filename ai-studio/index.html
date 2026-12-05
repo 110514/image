@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="iouu.cc 的个人 AI 生图工作台。">
+  <meta name="studio-api-base" content="/api/v1">
+  <title>AI 生图工作台 · iouu.cc</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header studio-header">
+    <a class="brand" href="https://iouu.cc/" aria-label="返回个人导航"><span class="brand-mark" aria-hidden="true">i</span><span class="brand-text"><strong>iouu.cc</strong><small>RICARDO'S SPACE</small></span></a>
+    <nav class="main-nav" aria-label="主导航">
+      <a class="nav-link" href="https://iouu.cc/">个人导航</a>
+      <a class="nav-link is-active" id="studio-link" href="#workbench" aria-current="page">AI 生图</a>
+      <a class="nav-link" id="provider-link" href="#provider" hidden>服务商设置</a>
+    </nav>
+    <div class="header-actions">
+      <span class="pill" id="connection" hidden></span>
+      <button class="site-login" id="logout" type="button" hidden>退出</button>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换至深色模式" aria-pressed="false"><span class="studio-sun" aria-hidden="true">☀</span><span class="studio-moon" aria-hidden="true">☾</span></button>
+    </div>
+  </header>
+  <main class="studio-wrap" id="main">
+    <p class="notice" id="global-message" role="status" hidden></p>
+    <noscript><p class="notice">请启用 JavaScript 以使用 AI 生图工作台。</p></noscript>
+    <section id="sign-in" hidden aria-labelledby="login-title">
+      <div class="studio-hero"><p class="eyebrow"><span class="eyebrow-dot"></span> IMAGE STUDIO</p><h1 id="login-title">AI <em>生图工作台</em></h1><p class="intro">登录后连接服务商并生成图片。</p></div>
+      <form class="card-panel login-card" id="login-form">
+        <h2>登录工作台</h2>
+        <label class="control" for="password">工作台密码</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <p class="notice" id="login-message" role="status" hidden></p>
+        <button class="button primary" type="submit">登录</button>
+      </form>
+    </section>
+    <section id="workbench" hidden aria-labelledby="studio-title">
+      <div class="studio-hero"><p class="eyebrow"><span class="eyebrow-dot"></span> IMAGE STUDIO</p><h1 id="studio-title">AI <em>生图工作台</em></h1><p class="intro">写下想看到的画面，优化提示词，选择模型生成图片。</p></div>
+      <div class="notice row setup-notice" id="setup-provider" hidden><p>先连接服务商并验证生图模型，即可创建任务。</p><a class="button primary" href="#provider">配置服务商 →</a></div>
+      <div class="studio-layout">
+        <div class="studio-stack">
+          <section class="card-panel" id="job-idea-panel" hidden>
+            <h2 class="section-title"><span class="panel-icon" aria-hidden="true">✎</span>画面需求</h2>
+            <p class="task-text" id="job-idea"></p>
+          </section>
+          <section class="card-panel" id="job-prompt-panel" hidden>
+            <h2 class="section-title"><span class="panel-icon" aria-hidden="true">✦</span>本次生图提示词</h2>
+            <p class="task-text" id="job-prompt"></p>
+          </section>
+          <section class="card-panel creator-controls">
+            <div class="row"><label class="section-title" for="idea"><span class="panel-icon" aria-hidden="true">✎</span><strong>画面需求</strong></label><span id="idea-length" class="sub"></span></div>
+            <textarea id="idea" rows="4" maxlength="8000" placeholder="例如：秋日清晨的高山湖泊，湖边有一间木屋。想要安静、自然的电影感，横向构图。"></textarea>
+            <div class="row panel-actions"><span class="sub" id="prompt-model-label"></span><button class="button soft" id="optimize" type="button" disabled><span aria-hidden="true">✦</span> 优化提示词</button></div>
+            <p class="notice" id="optimize-message" role="status" hidden></p>
+          </section>
+          <section class="card-panel creator-controls">
+            <div class="row"><label class="section-title" for="prompt"><span class="panel-icon" aria-hidden="true">✦</span><strong>生图提示词</strong></label><button class="button" id="use-original" type="button" disabled>使用原文</button></div>
+            <textarea id="prompt" rows="4" maxlength="12000" placeholder="优化后的提示词会显示在这里，也可以直接输入。"></textarea>
+            <p class="sub prompt-help" id="prompt-help">提交生图时，提示词为空则使用画面需求原文。</p>
+          </section>
+        </div>
+        <div class="studio-stack">
+          <section class="card-panel creator-controls">
+            <h2 class="section-title"><span class="panel-icon" aria-hidden="true">≡</span>生成设置</h2>
+            <form class="form-stack" id="generate-form">
+              <div><label class="control" for="image-model">生图模型</label><select id="image-model" required></select></div>
+              <div><label class="control" for="size">图片尺寸</label><select id="size"></select></div>
+              <fieldset><legend class="control">生成张数</legend><div class="count-options" id="count-options"></div></fieldset>
+              <button class="button primary full" id="generate" type="submit" disabled>生成图片</button>
+              <p class="sub" id="generate-hint"></p>
+              <p class="notice" id="generate-message" role="status" hidden></p>
+            </form>
+          </section>
+          <section class="card-panel creator-controls">
+            <div class="row"><div><h2 class="small-title">当前服务商</h2><p class="sub" id="provider-summary"></p></div><a class="text-link" href="#provider">管理连接 →</a></div>
+          </section>
+          <section class="card-panel progress-panel" id="progress-panel" hidden>
+            <div class="row"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">◷</span>生图进度</h2><span class="pill" id="job-status" role="status"></span></div>
+            <div class="eta-wrap"><p class="sub" id="eta-label">预计剩余</p><p class="eta" id="eta"></p><p class="sub" id="eta-description"></p></div>
+            <progress id="job-progress" value="0" max="1" aria-label="已完成图片"></progress>
+            <div class="row completion"><span class="sub">已完成</span><strong id="job-completed"></strong></div>
+            <ul id="slot-states" class="slot-states"></ul>
+            <p class="notice" id="job-message" role="status" hidden></p>
+          </section>
+          <section class="card-panel" id="job-settings" hidden><h2 class="section-title"><span class="panel-icon" aria-hidden="true">≡</span>本次生成设置</h2><dl class="details" id="job-details"></dl></section>
+        </div>
+        <section class="card-panel results-panel" id="results" hidden>
+          <div class="row"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">▧</span>本次生成结果</h2><button class="button" id="new-work" type="button" hidden>返回创作</button></div>
+          <div id="image-grid" class="image-grid"></div>
+          <div class="row panel-actions"><span id="result-label" class="sub" role="status"></span><button class="button soft" id="retry-all" type="button" hidden>补生成失败图片</button></div>
+          <p class="notice" id="image-message" role="status" hidden></p>
+        </section>
+      </div>
+      <section class="card-panel history-panel" aria-labelledby="history-title">
+        <div class="row"><h2 class="section-title" id="history-title"><span class="panel-icon" aria-hidden="true">▧</span>最近生成</h2><button class="button" id="refresh-jobs" type="button">刷新</button></div>
+        <p class="notice" id="history-message" role="status" hidden></p>
+        <div class="image-grid" id="recent-images" hidden></div>
+        <div class="history-list" id="history-list"></div>
+        <button class="button" id="more-jobs" type="button" hidden>加载更多</button>
+      </section>
+    </section>
+    <section id="provider" hidden aria-labelledby="provider-title">
+      <div class="studio-hero"><p class="eyebrow"><span class="eyebrow-dot"></span> IMAGE STUDIO</p><h1 id="provider-title">服务商<em>设置</em></h1><p class="intro">连接你自己的 API，分别选择优化提示词和生成图片的模型。</p></div>
+      <div class="studio-layout provider-layout">
+        <div class="studio-stack">
+          <section class="card-panel">
+            <div class="row"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">↗</span>API 连接</h2><span class="pill" id="provider-status"></span></div>
+            <form class="form-stack" id="provider-form">
+              <div><label class="control" for="adapter">服务商协议</label><select id="adapter"><option value="openai-compatible">OpenAI 兼容 API</option></select></div>
+              <div><label class="control" for="base-url">API Base URL</label><input id="base-url" type="url" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="https://api.example.com/v1" required><p class="sub">填写服务商文档中的 API 基础地址。</p></div>
+              <div><label class="control" for="api-key">API Key</label><div class="input-action"><input id="api-key" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false"><button class="button" id="show-key" type="button" aria-pressed="false">显示</button></div><p class="sub" id="key-note">密钥通过 HTTPS 交给服务端保存。</p></div>
+              <div class="row panel-actions"><button class="button" id="discover" type="button" disabled>测试连接</button><button class="button primary" type="submit">保存连接</button></div>
+              <p class="notice" id="provider-message" role="status" hidden></p>
+            </form>
+          </section>
+          <section class="card-panel">
+            <div class="row"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">≡</span>默认模型</h2><button class="button" id="refresh-models" type="button" disabled>刷新模型列表</button></div>
+            <form class="form-stack" id="defaults-form">
+              <div class="two-fields"><div><label class="control" for="default-prompt">提示词模型</label><select id="default-prompt"></select></div><div><label class="control" for="default-image">生图模型</label><select id="default-image"></select></div></div>
+              <p class="sub">验证通过的模型可设为默认。工作台可切换生图模型。</p>
+              <div><button class="button primary" id="save-defaults" type="submit" disabled>保存默认模型</button></div>
+              <p class="notice" id="defaults-message" role="status" hidden></p>
+            </form>
+          </section>
+        </div>
+        <div class="studio-stack">
+          <section class="card-panel"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">◎</span>服务商模型</h2><p class="sub section-note">模型列表来自当前连接，可按用途验证。</p><div id="model-list" class="model-list"></div></section>
+          <section class="card-panel"><h2 class="section-title"><span class="panel-icon" aria-hidden="true">＋</span>手动添加模型</h2><p class="sub section-note">服务商没有提供模型列表时，可以按文档填写模型 ID。</p>
+            <form class="form-stack" id="verify-form">
+              <div><label class="control" for="manual-model">模型 ID</label><input id="manual-model" type="text" spellcheck="false" autocapitalize="none" maxlength="200" required></div>
+              <div><label class="control" for="verify-purpose">验证用途</label><select id="verify-purpose"><option value="prompt_optimization">提示词优化</option><option value="image_generation">生图</option></select></div>
+              <div id="probe-size-field" hidden><label class="control" for="probe-size">验证尺寸（可选）</label><input id="probe-size" placeholder="例如 1024x1024" pattern="[0-9]+[xX×][0-9]+" inputmode="text" spellcheck="false"><p class="sub">请填写服务商文档中的尺寸。留空时使用服务商默认尺寸。</p></div>
+              <button class="button soft" id="verify-button" type="submit" disabled>验证模型</button>
+              <p class="notice" id="verify-message" role="status" hidden></p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer studio-footer"><p>© Ricardo · iouu.cc</p><p class="footer-right">AI 生图工作台</p></footer>
+  <dialog id="paid-dialog" aria-labelledby="paid-title">
+    <form method="dialog" class="dialog-content">
+      <h2 id="paid-title">确认付费生图验证</h2>
+      <p>将使用 <strong id="paid-model"></strong> 生成一张测试图片。服务商可能收取费用。</p>
+      <div class="row panel-actions"><button class="button" value="cancel" autofocus>取消</button><button class="button primary" value="accept">确认验证 1 张</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
